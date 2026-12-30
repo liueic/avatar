@@ -97,13 +97,36 @@ func TestUnknownStyleRejected(t *testing.T) {
 // render without error (catches oksvg-incompatible styles at test time).
 func TestAllBuiltinStylesRender(t *testing.T) {
 	g := newGen(t)
-	for _, style := range []string{"identicon", "pixel-art", "thumbs", "lorelei", "open-peeps"} {
+	for _, style := range []string{"identicon", "pixel-art", "thumbs", "lorelei", "open-peeps", "notionists", "notionists-neutral"} {
 		if _, err := g.SVG(style, testHash32, 64); err != nil {
 			t.Errorf("style %s: svg: %v", style, err)
 			continue
 		}
 		if _, err := g.PNG(style, testHash32, 64); err != nil {
 			t.Errorf("style %s: png: %v", style, err)
+		}
+	}
+}
+
+func TestNotionistsPastelBackground(t *testing.T) {
+	g, err := NewGenerator(t.TempDir(), "notionists", "lorelei", 64, 512)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, style := range []string{"notionists", "notionists-neutral"} {
+		svg, err := g.SVG(style, testHash32, 128)
+		if err != nil {
+			t.Fatalf("%s svg: %v", style, err)
+		}
+		var found bool
+		for _, bg := range notionBackgrounds {
+			if bytes.Contains(bytes.ToLower(svg), bytes.ToLower([]byte(bg))) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("%s SVG missing Morandi background color: %s", style, string(svg[:min(len(svg), 300)]))
 		}
 	}
 }

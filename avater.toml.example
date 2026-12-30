@@ -88,8 +88,8 @@ swr               = "24h"         # stale-while-revalidate (approved)
 sie               = "168h"        # stale-if-error (approved)
 
 [default_avatar]
-# Built-in styles (all CC0): thumbs, lorelei, open-peeps, identicon, pixel-art
-style       = "thumbs"            # cute orange character — the default look
+# Built-in styles (all CC0): notionists, notionists-neutral, thumbs, lorelei, open-peeps, identicon, pixel-art
+style       = "notionists"        # Notion-style monochrome line art on soft pastel backgrounds
 retro_style = "lorelei"           # d=retro maps here (illustrated faces)
 max_raster_size = 512             # cap PNG renders (SVG scales anyway); anti CPU-burn
 disk_max_bytes = 268435456        # 256 MB defaults disk cache, LRU-pruned by the cleaner

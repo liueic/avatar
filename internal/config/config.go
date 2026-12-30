@@ -208,7 +208,7 @@ func Default() Config {
 	c.CDN.SWR = 24 * time.Hour
 	c.CDN.SIE = 7 * 24 * time.Hour
 
-	c.DefaultAvatr.Style = "thumbs" // cute DiceBear style (CC0)
+	c.DefaultAvatr.Style = "notionists" // Notion-style monochrome line art (CC0)
 	c.DefaultAvatr.RetroStyle = "lorelei"
 	c.DefaultAvatr.MaxRasterSize = 512
 	c.DefaultAvatr.DiskMaxBytes = 256 << 20 // 256 MB
@@ -333,7 +333,7 @@ func (c *Config) Check() error {
 		return fmt.Errorf("config: log.client_ip_log must be none, trunc24 or full")
 	}
 	if c.DefaultAvatr.Style == "" {
-		c.DefaultAvatr.Style = "identicon"
+		c.DefaultAvatr.Style = "notionists"
 	}
 	if c.DefaultAvatr.RetroStyle == "" {
 		c.DefaultAvatr.RetroStyle = "pixel-art"

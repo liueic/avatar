@@ -204,7 +204,11 @@ func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	s.policy.ApplyCacheControl(w.Header(), cdn.KindNoStore)
 	s.reg.Gauge("avater_queue_depth", "Moderation queue length", nil, float64(s.queue.Depth()))
-	s.reg.Gauge("avater_ratelimit_tracked_keys", "Per-IP rate-limit buckets tracked", nil, float64(s.perIP.Len()))
+	var trackedKeys float64
+	if s.perIP != nil {
+		trackedKeys = float64(s.perIP.Len())
+	}
+	s.reg.Gauge("avater_ratelimit_tracked_keys", "Per-IP rate-limit buckets tracked", nil, trackedKeys)
 	body := s.reg.Render()
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	_, _ = w.Write(body)

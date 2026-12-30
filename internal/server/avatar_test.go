@@ -738,3 +738,36 @@ func TestNotFoundNegativeStill404s(t *testing.T) {
 		t.Fatalf("not_found negative with d=404: %d, want 404", rec.Code)
 	}
 }
+
+func TestDefaultETagIncludesStyleAndFormat(t *testing.T) {
+	env := newEnv(t, nil, true)
+	svgDef := env.get(t, "/avatar/"+hashGood+"?f=y").Header().Get("ETag")
+	svgID := env.get(t, "/avatar/"+hashGood+"?f=y&d=identicon").Header().Get("ETag")
+	svgRetro := env.get(t, "/avatar/"+hashGood+"?f=y&d=retro").Header().Get("ETag")
+	pngDef := env.get(t, "/avatar/"+hashGood+".png?f=y").Header().Get("ETag")
+
+	if svgDef == "" || svgID == "" || svgRetro == "" || pngDef == "" {
+		t.Fatalf("missing ETag: def=%q id=%q retro=%q png=%q", svgDef, svgID, svgRetro, pngDef)
+	}
+	if svgDef == svgID || svgDef == svgRetro || svgID == svgRetro || svgDef == pngDef {
+		t.Fatalf("default ETags must distinguish style and format: def=%q id=%q retro=%q png=%q", svgDef, svgID, svgRetro, pngDef)
+	}
+	// Matching ETag still returns 304.
+	if rec := env.get(t, "/avatar/"+hashGood+"?f=y&d=identicon", map[string]string{"If-None-Match": svgID}); rec.Code != http.StatusNotModified {
+		t.Fatalf("matching ETag returned %d, want 304", rec.Code)
+	}
+}
+
+func TestMetricsWithoutRateLimitDoesNotPanic(t *testing.T) {
+	env := newEnv(t, func(c *config.Config) {
+		c.RateLimit.Enabled = false
+		c.Metrics.Enabled = true
+	}, true)
+	rec := env.get(t, "/metrics")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("metrics = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "avater_ratelimit_tracked_keys 0") {
+		t.Fatalf("expected tracked_keys 0 in metrics, got %s", rec.Body.String())
+	}
+}

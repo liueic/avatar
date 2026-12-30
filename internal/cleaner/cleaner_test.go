@@ -182,3 +182,51 @@ func TestPruneDefaultCache(t *testing.T) {
 		t.Fatal("newest file must survive")
 	}
 }
+
+func TestExpiredNegativeRetryFiltering(t *testing.T) {
+	c, store, _, _ := newCleaner(t)
+	ctx := context.Background()
+	retr := &recordingRetrier{}
+	c.retry = retr
+
+	past := time.Now().Add(-time.Hour).Unix()
+	cases := []struct {
+		hash   string
+		reason string
+	}{
+		{"10000000000000000000000000000001", "network"},
+		{"10000000000000000000000000000002", "busy"},
+		{"10000000000000000000000000000003", "not_found"},
+		{"10000000000000000000000000000004", "bad_magic"},
+		{"10000000000000000000000000000005", "redirect"},
+	}
+	for _, tc := range cases {
+		if err := store.MarkNegative(ctx, tc.hash, cache.AlgMD5, tc.reason, past); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := c.RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]bool{}
+	for _, h := range retr.hashes {
+		got[h] = true
+	}
+	if !got["10000000000000000000000000000001"] || !got["10000000000000000000000000000002"] {
+		t.Fatalf("transient negatives must be retried, got %v", retr.hashes)
+	}
+	for _, drop := range []string{
+		"10000000000000000000000000000003",
+		"10000000000000000000000000000004",
+		"10000000000000000000000000000005",
+	} {
+		if got[drop] {
+			t.Errorf("durable negative %s must not be retried", drop)
+		}
+		if _, err := store.Get(ctx, drop); !errors.Is(err, cache.ErrNotFound) {
+			t.Errorf("durable negative %s should be deleted, got %v", drop, err)
+		}
+	}
+}

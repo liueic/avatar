@@ -270,13 +270,15 @@ docker run -d --name avater \
 
 ## 内置默认头像样式
 
-系统预置 5 种基于 DiceBear 的矢量渲染样式。全部属于 **CC0 1.0（公有领域）**，可商用且无需声明署名：
+系统预置 7 种基于 DiceBear 的矢量渲染样式。全部属于 **CC0 1.0（公有领域）**，可商用且无需声明署名：
 
 | 样式名称 | 风格特征 | 协议默认映射 |
 | :--- | :--- | :--- |
-| `thumbs` | 橙色/蓝色手势小人表情（活力可爱） | 默认样式 & 未知 `d=` 参数兜底 |
+| `notionists` | Notion 极简黑白手绘线稿 + 莫兰迪浅色底 | 默认样式 & 未知 `d=` 参数兜底 |
+| `notionists-neutral` | 极简五官线稿 + 莫兰迪浅色底 | 可选（配置 `default_avatar.style` 启用） |
 | `lorelei` | 精致插画面孔风格 | `d=retro` 参数默认映射 |
 | `identicon` | 经典对称几何网格方块 | `d=identicon` 参数固定映射 |
+| `thumbs` | 橙色/蓝色手势小人表情（活力可爱） | 可选（配置 `default_avatar.style` 启用） |
 | `pixel-art` | 经典 8-bit 复古像素风 | 可选（配置 `default_avatar.style` 启用） |
 | `open-peeps` | 涂鸦手绘人物形象 | 可选（配置 `default_avatar.style` 启用） |
 

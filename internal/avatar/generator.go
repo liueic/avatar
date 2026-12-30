@@ -34,14 +34,36 @@ var loreleiDef []byte
 //go:embed styles/open-peeps.json
 var openPeepsDef []byte
 
+//go:embed styles/notionists.json
+var notionistsDef []byte
+
+//go:embed styles/notionists-neutral.json
+var notionistsNeutralDef []byte
+
 // builtins are the style definitions compiled into the binary. All are CC0
 // (public domain); we still credit DiceBear in the README and LICENSE.
 var builtins = map[string][]byte{
-	"identicon":  identiconDef,
-	"pixel-art":  pixelArtDef,
-	"thumbs":     thumbsDef,
-	"lorelei":    loreleiDef,
-	"open-peeps": openPeepsDef,
+	"identicon":          identiconDef,
+	"pixel-art":          pixelArtDef,
+	"thumbs":             thumbsDef,
+	"lorelei":            loreleiDef,
+	"open-peeps":         openPeepsDef,
+	"notionists":         notionistsDef,
+	"notionists-neutral": notionistsNeutralDef,
+}
+
+// notionBackgrounds is a muted Morandi light pastel palette paired with
+// Notionists black-ink line art so white paper fills stay legible on light
+// UIs and strokes remain readable on dark UIs.
+var notionBackgrounds = []string{
+	"#f1efe9", // warm linen
+	"#e6edf2", // mist blue
+	"#e8efe9", // sage green
+	"#f3ece2", // oatmeal peach
+	"#eee9f2", // soft lavender
+	"#f3e8ea", // dusty rose
+	"#e5eeec", // muted teal
+	"#f2efe0", // muted butter
 }
 
 // Generator renders default avatars for a fixed set of DiceBear styles.
@@ -84,7 +106,7 @@ func NewGenerator(cacheDir, defaultStyle, retroStyle string, lruSize int, maxRas
 	}
 	for _, want := range []string{defaultStyle, retroStyle} {
 		if _, ok := g.styles[want]; !ok {
-			return nil, fmt.Errorf("avatar: style %q is not built in (available: identicon, pixel-art, thumbs, lorelei, open-peeps)", want)
+			return nil, fmt.Errorf("avatar: style %q is not built in (available: notionists, notionists-neutral, identicon, pixel-art, thumbs, lorelei, open-peeps)", want)
 		}
 	}
 	if err := os.MkdirAll(g.disk, 0o755); err != nil {
@@ -153,11 +175,16 @@ func (g *Generator) render(styleName, hash string, size int, format string) ([]b
 		return nil, fmt.Errorf("avatar: unknown style %q", styleName)
 	}
 
-	g.renderMu.Lock()
-	av, err := dicebear.NewAvatar(st, map[string]any{
+	opts := map[string]any{
 		"seed": hash,
 		"size": size,
-	})
+	}
+	if styleName == "notionists" || styleName == "notionists-neutral" {
+		opts["backgroundColor"] = notionBackgrounds
+	}
+
+	g.renderMu.Lock()
+	av, err := dicebear.NewAvatar(st, opts)
 	g.renderMu.Unlock()
 	if err != nil {
 		return nil, fmt.Errorf("avatar: render: %w", err)
@@ -177,6 +204,7 @@ func (g *Generator) render(styleName, hash string, size int, format string) ([]b
 // rasterize converts an SVG to a PNG of the given square size using
 // oksvg/rasterx (pure Go, SPEC §8.2).
 func rasterize(svg []byte, size int) ([]byte, error) {
+	svg = normalizeSVGArcs(svg)
 	icon, err := oksvg.ReadIconStream(bytes.NewReader(svg))
 	if err != nil {
 		return nil, err

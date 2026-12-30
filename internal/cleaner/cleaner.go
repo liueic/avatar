@@ -83,22 +83,23 @@ func (c *Cleaner) RunOnce(ctx context.Context) error {
 		c.log.Debug("cleaner: expired entries removed", "count", len(expired))
 	}
 
-	// 2. Expired negatives: "not_found" rows are dropped (a future request
-	// simply re-fetches); network-error rows are proactively retried with
-	// exponential backoff, bounded per pass (SPEC §6.3).
+	// 2. Expired negatives: only transient failures ("network", "busy") are
+	// proactively retried with exponential backoff; durable outcomes
+	// ("not_found", validation/redirect rejections) are simply dropped so a
+	// future request can re-check if needed (SPEC §6.3).
 	negatives, err := c.store.ExpiredByStatus(ctx, cache.StatusRejectedFetch, now, 50)
 	if err != nil {
 		c.log.Error("cleaner: negative scan", "err", err)
 	}
 	for _, e := range negatives {
-		if e.FailReason == "not_found" {
-			if _, err := c.store.Delete(ctx, e.Hash); err != nil && !errors.Is(err, cache.ErrNotFound) {
-				c.log.Warn("cleaner: drop expired negative", "hash", e.Hash, "err", err)
+		if e.FailReason == "network" || e.FailReason == "busy" {
+			if c.retry != nil {
+				c.retry.RetryFetch(ctx, e.Hash)
 			}
 			continue
 		}
-		if c.retry != nil {
-			c.retry.RetryFetch(ctx, e.Hash)
+		if _, err := c.store.Delete(ctx, e.Hash); err != nil && !errors.Is(err, cache.ErrNotFound) {
+			c.log.Warn("cleaner: drop expired negative", "hash", e.Hash, "err", err)
 		}
 	}
 

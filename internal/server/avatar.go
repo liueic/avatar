@@ -35,7 +35,7 @@ const (
 	MaxSize = 2048
 	// defaultAvatarRev is the rev component of default-avatar ETags; bump it
 	// when the default style or rendering pipeline changes.
-	defaultAvatarRev = "d2"
+	defaultAvatarRev = "d3"
 )
 
 // parsedRequest carries the normalized Gravatar parameters of one request.
@@ -247,7 +247,7 @@ func (s *Server) fetchAndStore(ctx context.Context, hash string) cache.Status {
 			if e.FetchedAt > now-60 {
 				return e.Status // genuinely in flight elsewhere
 			}
-			claimed, serr := s.store.ClaimStalePendingFetch(ctx, hash, 60, now+60)
+			claimed, serr := s.store.ClaimStalePendingFetch(ctx, hash, 60*time.Second, now+60)
 			if serr != nil || !claimed {
 				return e.Status
 			}
@@ -491,7 +491,7 @@ func (s *Server) serveDefault(w http.ResponseWriter, r *http.Request, req *parse
 		return
 	}
 
-	etag := fmt.Sprintf(`"%s-%d-%s"`, req.hash, req.size, defaultAvatarRev)
+	etag := fmt.Sprintf(`"%s-%s-%s-%d-%s"`, req.hash, style, format, req.size, defaultAvatarRev)
 	h := w.Header()
 	h.Set("ETag", etag)
 	if explicit {
